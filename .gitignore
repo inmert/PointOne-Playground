@@ -2,3 +2,5 @@
 __pycache__/
 logs/
 .env
+# Point One's client, cloned separately. Its config files hold NTRIP credentials.
+ntrip-example/
