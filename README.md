@@ -1,6 +1,6 @@
 # PointOne-Playground
 
-Experiments with the Point One USB-C Smart Antenna (Puck) on Windows and WSL.
+Experiments with the Point One USB-C Smart Antenna (Puck) on WSL (Ubuntu).
 
 Official guides: [overview](https://docs.pointonenav.com/docs/smart-antenna),
 [Windows](https://docs.pointonenav.com/docs/smart-antenna/windows),
@@ -18,33 +18,25 @@ Clone Point One's client into this folder (git ignores it):
 
     git clone https://github.com/PointOneNav/ntrip-example.git
 
-Fill in the NTRIP username and password in its config file. Never commit them.
-
-### Windows
-
-Needs Visual Studio Build Tools with "Desktop development with C++".
-In Developer Command Prompt for VS, with `serial_port` set to `COM6` in `config.json`:
-
-    cd ntrip-example
-    cl /EHsc /std:c++17 /O2 ntrip_client.cpp ws2_32.lib
-    ntrip_client.exe config.json
-
-### WSL
-
 WSL cannot see USB devices until they are passed through with
-[usbipd-win](https://github.com/dorssel/usbipd-win). While attached to WSL, the puck
-disappears from Windows. `usbipd list` shows the bus ID.
+[usbipd-win](https://github.com/dorssel/usbipd-win) (tested with 5.3.0). While attached
+to WSL, the puck disappears from Windows. `usbipd list` shows the bus ID (2-4 here).
 
-    usbipd bind --busid <id>                (admin PowerShell, once)
-    usbipd attach --wsl --busid <id>        (after each plug-in)
+In Windows PowerShell:
 
-Then in WSL, with `serial_port` set to `/dev/ttyUSB0` in `config.linux.json`:
+    usbipd bind --busid 2-4             (as administrator, once)
+    usbipd attach --wsl --busid 2-4     (after each plug-in or WSL restart)
 
-    sudo usermod -aG dialout $USER          (once, then restart WSL)
+In WSL:
+
+    sudo usermod -aG dialout $USER      (once, then restart WSL)
     cd ntrip-example && make
-    ./ntrip_client config.linux.json
 
-## Diagnostics without corrections
+Create `config.json` there from the [Linux guide](https://docs.pointonenav.com/docs/smart-antenna/linux),
+with `serial_port` set to `/dev/ttyUSB0` and your NTRIP username and password. Never commit it. Then:
+
+    ./ntrip_client config.json
+## Windows diagnostics without corrections
 
     py -3.12 -m venv .venv
     .\.venv\Scripts\python.exe -m pip install -r requirements.txt
