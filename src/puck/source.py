@@ -1,10 +1,11 @@
-"""Read live NMEA from the puck. Nothing here ever writes to it."""
+"""Read NMEA from a recording, a TCP feed, or a serial port."""
 from __future__ import annotations
 
 import argparse
 import socket
 import time
 from collections.abc import Iterator
+from pathlib import Path
 
 import serial
 from serial.tools import list_ports
@@ -54,12 +55,25 @@ def _tcp_chunks(address: str) -> Iterator[bytes]:
 
 
 def read_lines(
-    tcp: str | None = None, port: str | None = None, seconds: float | None = None
+    tcp: str | None = None,
+    port: str | None = None,
+    seconds: float | None = None,
+    recording: Path | None = None,
 ) -> Iterator[str]:
-    """Yield NMEA lines from a running ntrip_client (tcp="host[:port]") or the serial port.
+    """Read a file once at full speed, or stream live NMEA for up to `seconds`.
 
-    Stops after `seconds`, or runs until interrupted when it is None.
+    Without a source, retain the monitor's serial auto-detection behavior.
     """
+    if recording is not None:
+        if tcp is not None or port is not None or seconds is not None:
+            raise ValueError("Recordings cannot be combined with live input or a time limit.")
+        with Path(recording).open(encoding="ascii", errors="replace") as stream:
+            for line in stream:
+                yield line.strip()
+        return
+
+    if tcp is not None and not tcp.strip() or port is not None and not port.strip():
+        raise ValueError("An explicit source must not be empty.")
     chunks = _tcp_chunks(tcp) if tcp else _serial_chunks(port or find_port())
     end = None if seconds is None else time.monotonic() + seconds
     buffer = b""
@@ -81,12 +95,22 @@ def fixes(**source) -> Iterator[Fix]:
             yield fix
 
 
-def add_source_arguments(parser: argparse.ArgumentParser) -> None:
-    group = parser.add_mutually_exclusive_group()
+def add_source_arguments(parser: argparse.ArgumentParser, *, required: bool = False) -> None:
+    group = parser.add_mutually_exclusive_group(required=required)
+    group.add_argument(
+        "--file", dest="recording", type=Path, metavar="PATH",
+        help="read a raw NMEA log once, without accessing hardware or TCP",
+    )
     group.add_argument("--tcp", metavar="HOST[:PORT]", help="read from a running ntrip_client")
-    group.add_argument("--port", help="serial port (default: find the puck)")
-    parser.add_argument("--seconds", type=float, help="stop after this long (default: until Ctrl+C)")
+    group.add_argument("--port", help="direct serial port, only when the client is stopped")
+    parser.add_argument("--seconds", type=float, help="limit live input to this many seconds")
 
 
 def source_options(args: argparse.Namespace) -> dict:
+    if args.recording is not None:
+        if args.seconds is not None:
+            raise SystemExit("--seconds is only for live input. Omit it when using --file.")
+        if not args.recording.is_file():
+            raise SystemExit(f"Recording not found: {args.recording}")
+        return {"recording": args.recording}
     return {"tcp": args.tcp, "port": args.port, "seconds": args.seconds}

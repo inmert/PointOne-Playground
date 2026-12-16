@@ -32,17 +32,20 @@ def main() -> None:
     parser.add_argument("--csv", type=Path, help="also record every fix to this file")
     parser.add_argument("--hide-position", action="store_true", help="do not print coordinates")
     args = parser.parse_args()
+    source = source_options(args)
 
     seen: Counter[int] = Counter()
     signals: dict = {}
     output = None
     if args.csv:
+        if args.recording is not None and args.csv.exists() and args.csv.samefile(args.recording):
+            parser.error("The CSV output must be different from the input recording.")
         args.csv.parent.mkdir(parents=True, exist_ok=True)
         output = args.csv.open("w", newline="", encoding="utf-8")
         writer = csv.DictWriter(output, [f.name for f in dataclass_fields(Fix)])
         writer.writeheader()
     try:
-        for line in read_lines(**source_options(args)):
+        for line in read_lines(**source):
             sentence = split_sentence(line)
             if not sentence:
                 continue
@@ -60,7 +63,7 @@ def main() -> None:
         if output:
             output.close()
     if seen:
-        print("Seconds at each quality:", {QUALITY.get(q, q): n for q, n in seen.items()})
+        print("Reports at each quality:", {QUALITY.get(q, q): n for q, n in seen.items()})
     else:
         print("No position messages received. See docs/troubleshooting.md.")
 

@@ -1,55 +1,69 @@
 # PointOne-Playground
 
-A place to try out use cases for the Point One USB-C Smart Antenna (Puck), a GNSS
-receiver that can reach centimeter-level (RTK) accuracy with Point One's corrections.
+Experiments with the Point One USB-C Smart Antenna (Puck). Each use case lives
+in its own folder and reads the same position reports, whether they come from
+a recorded file or a live receiver.
 
-## How it fits together
+## Start with a recording
 
+Use Python 3.10+ in a virtual environment. From the repository root:
+
+```sh
+python -m pip install -e .
+python scripts/experiment.py list
+python experiments/fix-quality/main.py --file tests/fixtures/synthetic.nmea
 ```
-puck --USB--> ntrip_client <--internet--> Point One corrections
-                   |
-                   +--TCP port 5000--> puck-monitor and your experiments
+
+The synthetic sample contains six reports, three of them RTK fixed. File input
+does not open a serial port or network connection.
+
+## Choose a use case
+
+| Experiment | Question |
+| --- | --- |
+| [Fix quality](experiments/fix-quality/) | What fraction of reports are RTK fixed? |
+| [Stationary height](experiments/stationary-height/) | How much does altitude vary while the antenna stays put? |
+
+[Create another experiment](experiments/README.md) with
+`python scripts/experiment.py new path-logger`. This creates files only.
+
+## Connect a live antenna
+
+Set up [Windows](docs/setup-windows.md), [WSL](docs/setup-wsl.md) or
+[Jetson](docs/setup-jetson.md). Point One's [NTRIP client](https://github.com/PointOneNav/ntrip-example)
+owns the USB port and forwards receiver output over TCP.
+
+```text
+Antenna <-- USB --> ntrip_client <-- Internet --> Point One
+                         |
+                         +-- TCP :5000 --> monitor and experiments
 ```
 
-`ntrip_client` is Point One's own [ntrip-example](https://github.com/PointOneNav/ntrip-example).
-It is the only program that should write to the puck. Everything in this repo only reads.
+If the client is already running, leave it running. Otherwise start it from
+`ntrip-example/` with `.\ntrip_client.exe config.json` on Windows or
+`./ntrip_client config.json` on Linux. Use a separate terminal at the repo root
+for the reader. Keep the TCP feed on a trusted network because it includes position data.
 
-## Quick start
+| Task | Command |
+| --- | --- |
+| Inspect the running feed | `puck-monitor --tcp localhost --hide-position` |
+| Inspect a remote feed | `puck-monitor --tcp base-orin` |
+| Save a local CSV | `puck-monitor --tcp localhost --csv data/walk.csv` |
+| Read a raw NMEA log | `puck-monitor --file data/walk.log` |
+| Inspect USB with the client stopped | `puck-monitor` |
+| Check baud rates with the client stopped | `puck-probe` |
 
-1. Set up your computer: [Windows](docs/setup-windows.md), [WSL](docs/setup-wsl.md) or
-   [Jetson](docs/setup-jetson.md).
-2. Start the client from the `ntrip-example` folder and leave it running:
-   `./ntrip_client config.json` (Windows: `.\ntrip_client.exe config.json`).
-3. In a second terminal with the Python environment active, watch the fix:
+## Where things belong
 
-   ```
-   puck-monitor --tcp localhost
-   ```
+| Path | Purpose |
+| --- | --- |
+| [experiments/](experiments/) | One question, entry point and README per use case |
+| [src/puck/](src/puck/) | Shared NMEA parsing, input sources and device tools |
+| [data/](data/) | Private recordings, exports and field notes, ignored by Git |
+| [config/](config/) | Example configuration only. Keep real credentials local |
+| [docs/](docs/README.md) | Hardware, platform setup and troubleshooting |
+| [scripts/](scripts/) | Project and machine setup utilities |
+| [tests/](tests/) | Offline checks and synthetic input |
+| `ntrip-example/` | Separate vendor checkout with its own Git history and local config |
 
-Outside with a clear view of the sky, the fix should go from `GPS` to `RTK float` to
-`RTK fixed`. Only `RTK fixed` is centimeter-level.
-
-## Layout
-
-| Path | Contents |
-|---|---|
-| `src/puck/` | Shared code: NMEA parsing, live reading, `puck-monitor`, `puck-probe` |
-| `experiments/` | One folder per use case. Start from [`_template`](experiments/README.md) |
-| `config/` | Example client config, without a login |
-| `docs/` | Hardware notes, setup guides, [troubleshooting](docs/troubleshooting.md) |
-| `scripts/` | Machine setup scripts |
-| `tests/` | Unit tests: `python -m unittest discover -s tests` |
-| `ntrip-example/` | Your clone of Point One's client. Ignored by git |
-| `data/` | Your recordings. Ignored by git, because they contain your location |
-
-## Tools
-
-| Command | Use |
-|---|---|
-| `puck-monitor --tcp localhost` | Live fix, satellites and signal, through the running client |
-| `puck-monitor --tcp base-orin` | The same, from another computer on the network |
-| `puck-monitor` | Straight from USB, when the client is not running |
-| `puck-monitor --tcp localhost --csv data/walk.csv` | Also record every fix |
-| `puck-probe` | Check for data at common baud rates, when the client is not running |
-
-Add `--hide-position` before sharing output.
+Run the offline unit tests with `python -m unittest discover -s tests`.

@@ -1,23 +1,24 @@
-# Experiment name
+# {{title}}
 
-**Question:** What are we trying to find out or build?
+**Question** — What will this experiment measure or build?
 
-**Success looks like:** A result we can measure.
+**Success criterion** — Define the metric, threshold and minimum sample size before collection.
 
 ## Setup
 
-- Computer:
-- Where the puck is and how it is mounted:
-- Fix quality needed (GPS, RTK float or RTK fixed):
+Describe the platform, antenna placement, conditions and required fix quality.
+Place raw recordings and detailed notes in `data/{{slug}}/<session>/`.
 
-## Run
+## Inputs
 
-With `ntrip_client` running:
+From the repository root, choose one command:
 
+```sh
+python experiments/{{slug}}/main.py --file tests/fixtures/synthetic.nmea
+python experiments/{{slug}}/main.py --tcp localhost --seconds 60
 ```
-python experiments/<name>/main.py --tcp localhost
-```
 
-## Result
+## Results
 
-Date, what happened and what to try next.
+No field measurements recorded yet. For each session, note the date, input,
+usable sample count, result, limitations and next step. Keep precise locations private.

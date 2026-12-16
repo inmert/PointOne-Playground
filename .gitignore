@@ -2,16 +2,32 @@
 .venv/
 __pycache__/
 *.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
 
 # Point One's client, cloned separately. Its config.json holds the NTRIP login.
 ntrip-example/
 
 # Secrets: only the example config is committed
 .env
+.env.*
+!.env.example
+config.json
+config.*.json
 config/*
 !config/*.example.json
 
 # Recorded data contains your location
-data/
+**/data/*
+!/data/README.md
 logs/
 *.log
+*.nmea
+*.rtcm
+*.rtcm3
+*.ubx
+*.gpx
+*.csv
+!/tests/fixtures/synthetic.nmea
