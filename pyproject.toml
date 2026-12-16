@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pointone-playground"
+version = "0.1.0"
+description = "Experiments with the Point One USB-C Smart Antenna (Puck)"
+requires-python = ">=3.10"
+dependencies = ["pyserial>=3.5"]
+
+[project.scripts]
+puck-monitor = "puck.monitor:main"
+puck-probe = "puck.probe:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

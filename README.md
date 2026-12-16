@@ -1,24 +1,55 @@
 # PointOne-Playground
 
-Experiments with a GNSS antenna puck on Windows.
+A place to try out use cases for the Point One USB-C Smart Antenna (Puck), a GNSS
+receiver that can reach centimeter-level (RTK) accuracy with Point One's corrections.
 
-## Device
+## How it fits together
 
-- USB serial adapter: CH340 (Windows driver already present), seen as COM6
-- 115200 baud, NMEA output once per second
-- Firmware (from `$PAIR020`): `AG3335A_V3.2.2.AG3335_20260128`, an Airoha AG3335A chip
-- No FusionEngine messages seen, so `fusion-engine-client` is installed but not used yet
-- Exact product model and RTK support are not confirmed
+```
+puck --USB--> ntrip_client <--internet--> Point One corrections
+                   |
+                   +--TCP port 5000--> puck-monitor and your experiments
+```
 
-## Setup
+`ntrip_client` is Point One's own [ntrip-example](https://github.com/PointOneNav/ntrip-example).
+It is the only program that should write to the puck. Everything in this repo only reads.
 
-    py -3.12 -m venv .venv
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+## Quick start
 
-## Use
+1. Set up your computer: [Windows](docs/setup-windows.md), [WSL](docs/setup-wsl.md) or
+   [Jetson](docs/setup-jetson.md).
+2. Start the client from the `ntrip-example` folder and leave it running:
+   `./ntrip_client config.json` (Windows: `.\ntrip_client.exe config.json`).
+3. In a second terminal with the Python environment active, watch the fix:
 
-    .\.venv\Scripts\python.exe monitor.py --seconds 60
-    .\.venv\Scripts\python.exe probe_serial.py COM6
+   ```
+   puck-monitor --tcp localhost
+   ```
 
-`monitor.py` shows fix status, position and signal. `probe_serial.py` finds the baud rate.
-Only one program can have the COM port open at a time.
+Outside with a clear view of the sky, the fix should go from `GPS` to `RTK float` to
+`RTK fixed`. Only `RTK fixed` is centimeter-level.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `src/puck/` | Shared code: NMEA parsing, live reading, `puck-monitor`, `puck-probe` |
+| `experiments/` | One folder per use case. Start from [`_template`](experiments/README.md) |
+| `config/` | Example client config, without a login |
+| `docs/` | Hardware notes, setup guides, [troubleshooting](docs/troubleshooting.md) |
+| `scripts/` | Machine setup scripts |
+| `tests/` | Unit tests: `python -m unittest discover -s tests` |
+| `ntrip-example/` | Your clone of Point One's client. Ignored by git |
+| `data/` | Your recordings. Ignored by git, because they contain your location |
+
+## Tools
+
+| Command | Use |
+|---|---|
+| `puck-monitor --tcp localhost` | Live fix, satellites and signal, through the running client |
+| `puck-monitor --tcp base-orin` | The same, from another computer on the network |
+| `puck-monitor` | Straight from USB, when the client is not running |
+| `puck-monitor --tcp localhost --csv data/walk.csv` | Also record every fix |
+| `puck-probe` | Check for data at common baud rates, when the client is not running |
+
+Add `--hide-position` before sharing output.

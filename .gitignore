@@ -1,4 +1,17 @@
+# Python
 .venv/
 __pycache__/
-logs/
+*.egg-info/
+
+# Point One's client, cloned separately. Its config.json holds the NTRIP login.
+ntrip-example/
+
+# Secrets: only the example config is committed
 .env
+config/*
+!config/*.example.json
+
+# Recorded data contains your location
+data/
+logs/
+*.log

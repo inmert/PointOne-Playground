@@ -1,2 +1,0 @@
-fusion-engine-client
-pyserial
